@@ -19,7 +19,7 @@ def create_student(student: schemas.StudentCreate, db: Session = Depends(get_db)
     return db_student
 
 @app.get("/students", response_model=List[schemas.StudentOut])
-def get_students(skip: int = 0, limit: int = Query(default=10, le=100), name: str = None, db: Session = Depends(get_db)):
+def get_students(skip: int = Query(default=0, ge=0), limit: int = Query(default=10, le=100), name: str = None, db: Session = Depends(get_db)):
     query = db.query(models.Student)
     if name:
         query = query.filter(models.Student.full_name.ilike(f"%{name}%"))
@@ -32,6 +32,7 @@ def get_student(student_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Student not found")
     return student
 
+
 @app.patch("/students/{student_id}", response_model=schemas.StudentOut)
 def update_student(student_id: int, student: schemas.StudentUpdate, db: Session = Depends(get_db)):
     db_student = db.query(models.Student).filter(models.Student.student_id == student_id).first()
@@ -40,8 +41,11 @@ def update_student(student_id: int, student: schemas.StudentUpdate, db: Session 
     if student.email and student.email != db_student.email:
         if db.query(models.Student).filter(models.Student.email == student.email).first():
             raise HTTPException(status_code=409, detail="Email already exists")
-    for key, value in student.model_dump(exclude_unset=True).items():
-        setattr(db_student, key, value)
+    update_data = student.model_dump(exclude_unset=True)
+    for key, value in update_data.items():
+        if value is not None:
+            setattr(db_student, key, value)
+
     db.commit()
     db.refresh(db_student)
     return db_student
@@ -65,7 +69,7 @@ def create_course(course: schemas.CourseCreate, db: Session = Depends(get_db)):
     return db_course
 
 @app.get("/courses", response_model=List[schemas.CourseOut])
-def get_courses(skip: int = 0, limit: int = Query(default=10, le=100), name: str = None, db: Session = Depends(get_db)):
+def get_courses(skip: int = Query(default=0, ge=0), limit: int = Query(default=10, le=100), name: str = None, db: Session = Depends(get_db)):
     query = db.query(models.Course)
     if name:
         query = query.filter(models.Course.course_name.ilike(f"%{name}%"))
@@ -83,8 +87,10 @@ def update_course(course_id: int, course: schemas.CourseUpdate, db: Session = De
     db_course = db.query(models.Course).filter(models.Course.course_id == course_id).first()
     if not db_course:
         raise HTTPException(status_code=404, detail="Course not found")
-    for key, value in course.model_dump(exclude_unset=True).items():
-        setattr(db_course, key, value)
+    update_data = course.model_dump(exclude_unset=True)
+    for key, value in update_data.items():
+        if value is not None:
+            setattr(db_course, key, value)
     db.commit()
     db.refresh(db_course)
     return db_course
@@ -139,7 +145,7 @@ def delete_grade(grade_id: int, db: Session = Depends(get_db)):
     db.commit()
     return None
 
-@app.get("/reports/student-averages")
+@app.get("/reports/student-averages", response_model=List[schemas.StudentAverage])
 def get_student_averages(db: Session = Depends(get_db)):
     rows = (
         db.query(
@@ -155,7 +161,7 @@ def get_student_averages(db: Session = Depends(get_db)):
     )
     return [{"student_id": r[0], "full_name": r[1], "average_grade": r[2], "courses_taken": r[3]} for r in rows]
 
-@app.get("/reports/course-averages")
+@app.get("/reports/course-averages", response_model=List[schemas.CourseAverage])
 def get_course_averages(db: Session = Depends(get_db)):
     rows = (
         db.query(

@@ -51,3 +51,17 @@ class GradeOut(BaseModel):
     course_id: int
     grade: float
     model_config = ConfigDict(from_attributes=True)
+
+class StudentAverage(BaseModel):
+    student_id: int
+    full_name: str
+    average_grade: float
+    courses_taken: int
+    model_config = ConfigDict(from_attributes=True)
+
+class CourseAverage(BaseModel):
+    course_id: int
+    course_name: str
+    average_grade: float
+    students_graded: int
+    model_config = ConfigDict(from_attributes=True)
