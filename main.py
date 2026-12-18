@@ -19,7 +19,7 @@ def create_student(student: schemas.StudentCreate, db: Session = Depends(get_db)
     return db_student
 
 @app.get("/students", response_model=List[schemas.StudentOut])
-def get_students(skip: int = Query(default=0, ge=0), limit: int = Query(default=10, le=100), name: str = None, db: Session = Depends(get_db)):
+def get_students(skip: int = Query(default=0, ge=0), limit: int = Query(default=10, le=100, gt=0), name: str = None, db: Session = Depends(get_db)):
     query = db.query(models.Student)
     if name:
         query = query.filter(models.Student.full_name.ilike(f"%{name}%"))
@@ -42,9 +42,9 @@ def update_student(student_id: int, student: schemas.StudentUpdate, db: Session 
         if db.query(models.Student).filter(models.Student.email == student.email).first():
             raise HTTPException(status_code=409, detail="Email already exists")
     update_data = student.model_dump(exclude_unset=True)
+    update_data = {k: v for k, v in update_data.items() if v is not None}
     for key, value in update_data.items():
-        if value is not None:
-            setattr(db_student, key, value)
+        setattr(db_student, key, value)
 
     db.commit()
     db.refresh(db_student)
@@ -69,7 +69,7 @@ def create_course(course: schemas.CourseCreate, db: Session = Depends(get_db)):
     return db_course
 
 @app.get("/courses", response_model=List[schemas.CourseOut])
-def get_courses(skip: int = Query(default=0, ge=0), limit: int = Query(default=10, le=100), name: str = None, db: Session = Depends(get_db)):
+def get_courses(skip: int = Query(default=0, ge=0), limit: int = Query(default=10, le=100, gt=0), name: str = None, db: Session = Depends(get_db)):
     query = db.query(models.Course)
     if name:
         query = query.filter(models.Course.course_name.ilike(f"%{name}%"))
@@ -88,9 +88,9 @@ def update_course(course_id: int, course: schemas.CourseUpdate, db: Session = De
     if not db_course:
         raise HTTPException(status_code=404, detail="Course not found")
     update_data = course.model_dump(exclude_unset=True)
+    update_data = {k: v for k, v in update_data.items() if v is not None}
     for key, value in update_data.items():
-        if value is not None:
-            setattr(db_course, key, value)
+        setattr(db_course, key, value)
     db.commit()
     db.refresh(db_course)
     return db_course
